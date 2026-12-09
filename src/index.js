@@ -47,6 +47,8 @@ export async function conventionalGithubReleaser (
 
   gitRawCommitsOpts.to = gitRawCommitsOpts.to || tags[0]
 
+  const wantedTags = new Set(tags.slice(0, releaseCount).map(tag => tag.startsWith('v') ? tag : 'v' + tag))
+
   const config = await mergeConfig(changelogOpts, context, gitRawCommitsOpts, parserOpts, writerOpts)
   changelogOpts = config.options
   context = config.context
@@ -74,6 +76,11 @@ export async function conventionalGithubReleaser (
 
         if (!chunk.keyCommit.version.startsWith('v')) {
           chunk.keyCommit.version = 'v' + chunk.keyCommit.version
+        }
+
+        if (releaseCount !== 0 && !wantedTags.has(chunk.keyCommit.version)) {
+          debug('Skipping %s, not among the latest %d tags', chunk.keyCommit.version, releaseCount)
+          continue
         }
 
         const options = {
